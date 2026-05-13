@@ -1,0 +1,77 @@
+{
+    "platform": "dianping",
+    "name": "大众点评门店后台操作配置",
+    "description": "定义大众点评门店管理后台的抓取和操作选择器",
+    "version": "1.0",
+    
+    "login": {
+        "url": "https://account.meituan.com/login",
+        "selectors": {
+            "phone_input": "#mobile",
+            "password_input": "#password",
+            "submit_button": "#submit-btn",
+            "captcha_input": "#captcha",
+            "captcha_image": ".captcha-img"
+        }
+    },
+    
+    "review_page": {
+        "url_pattern": "https://e.meituan.com/shopadmin/review",
+        "selectors": {
+            "unreplied_tab": "//a[contains(text(),'未回复')]",
+            "review_list": ".review-list",
+            "review_item": ".review-item",
+            "review_id": ".review-id",
+            "customer_name": ".user-name",
+            "rating": ".star-score",
+            "rating_value": ".star-score::attr(title)",
+            "content": ".review-content",
+            "review_time": ".review-time",
+            "images": ".review-image-list img",
+            "reply_button": ".reply-btn",
+            "reply_input": ".reply-input",
+            "send_button": ".send-reply-btn"
+        }
+    },
+    
+    "actions": {
+        "crawl_unreplied": {
+            "name": "抓取未回复评价",
+            "steps": [
+                {"action": "navigate", "url": "https://e.meituan.com/shopadmin/review"},
+                {"action": "click", "selector": "unreplied_tab"},
+                {"action": "wait", "seconds": 2},
+                {"action": "extract", "selector": "review_list", "output": "reviews"}
+            ]
+        },
+        
+        "auto_reply": {
+            "name": "自动回复评价",
+            "steps": [
+                {"action": "click", "selector": "reply_button"},
+                {"action": "wait", "seconds": 0.5},
+                {"action": "clear", "selector": "reply_input"},
+                {"action": "type", "selector": "reply_input", "text": "{{reply_content}}"},
+                {"action": "click", "selector": "send_button"},
+                {"action": "wait", "seconds": 1}
+            ]
+        }
+    },
+    
+    "extraction_rules": {
+        "review": {
+            "id": {"selector": "review_id", "type": "text"},
+            "customer_name": {"selector": "customer_name", "type": "text"},
+            "rating": {"selector": "rating_value", "type": "float", "regex": "\\d+"},
+            "content": {"selector": "content", "type": "text"},
+            "review_time": {"selector": "review_time", "type": "datetime"},
+            "images": {"selector": "images", "type": "list", "attribute": "src"}
+        }
+    },
+    
+    "api_endpoints": {
+        "receive_review": "http://localhost:8000/receive_review",
+        "get_reply_content": "http://localhost:8000/get_reply_content",
+        "mark_processed": "http://localhost:8000/mark_review_processed"
+    }
+}

@@ -1,0 +1,53 @@
+{
+    "platform": "xiaohongshu",
+    "name": "小红书网页版操作配置",
+    "description": "定义小红书网页版的发布操作选择器",
+    "version": "1.0",
+    
+    "login": {
+        "url": "https://www.xiaohongshu.com/login",
+        "selectors": {
+            "phone_input": "input[name='mobile']",
+            "password_input": "input[name='password']",
+            "submit_button": "button[type='submit']",
+            "qr_code_login": ".qr-login"
+        }
+    },
+    
+    "publish_page": {
+        "url": "https://creator.xiaohongshu.com/publish/note",
+        "selectors": {
+            "upload_button": "//button[contains(text(),'上传图片')]",
+            "upload_input": "input[type='file']",
+            "title_input": "input[name='title']",
+            "content_textarea": "textarea[name='content']",
+            "hashtag_input": "input[name='hashtags']",
+            "submit_button": "//button[contains(text(),'发布')]",
+            "save_draft_button": "//button[contains(text(),'保存草稿')]",
+            "image_preview": ".image-preview"
+        }
+    },
+    
+    "actions": {
+        "create_draft": {
+            "name": "创建小红书草稿",
+            "steps": [
+                {"action": "navigate", "url": "https://creator.xiaohongshu.com/publish/note"},
+                {"action": "wait", "seconds": 3},
+                {"action": "upload", "selector": "upload_input", "files": "{{image_paths}}"},
+                {"action": "wait", "seconds": 2},
+                {"action": "type", "selector": "title_input", "text": "{{title}}"},
+                {"action": "type", "selector": "content_textarea", "text": "{{content}}"},
+                {"action": "wait", "seconds": 1},
+                {"action": "type_hashtags", "selector": "hashtag_input", "tags": "{{hashtags}}"},
+                {"action": "click", "selector": "save_draft_button"},
+                {"action": "wait", "seconds": 2}
+            ]
+        }
+    },
+    
+    "api_endpoints": {
+        "get_pending_tasks": "http://localhost:8000/get_pending_tasks",
+        "update_post_status": "http://localhost:8000/update_post_status"
+    }
+}

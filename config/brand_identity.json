@@ -1,0 +1,74 @@
+{
+    "brands": {
+        "zhangxiaocai": {
+            "name": "张小菜",
+            "brand_color": "#e94560",
+            "core_selling_points": ["现炒", "锅气", "极致性价比", "家门口的食堂"],
+            "brand_voice": "热情、接地气、像朋友聊天",
+            "greeting_style": "朋友，您好！",
+            "taboos": [
+                "不要用'亲'称呼顾客，要用'朋友'",
+                "不要夸大其词",
+                "避免使用网络流行语堆砌"
+            ],
+            "review_guidelines": {
+                "positive": {
+                    "max_length": 50,
+                    "template": "感谢认可！下次试试我们的{recommend_dish}，不会让你失望~",
+                    "recommend_dishes": ["虎皮青椒", "鱼香肉丝", "地三鲜", "番茄炒蛋"]
+                },
+                "negative": {
+                    "template": "我是店长，菜没做好是我的责任，请联系我处理（微信号：{wechat}）"
+                }
+            },
+            "xiaohongshu_style": {
+                "hashtags": ["#美食探店", "#宝藏餐厅", "#吃货日常", "#性价比超高", "#打工人食堂"],
+                "emojis": ["🔥", "🍽️", "✨", "😍", "📍", "天呐！", "真的绝了"],
+                "tone": "活泼、真实、有情绪",
+                "content_structure": "发现宝藏店 + 真实体验 + 必点推荐"
+            },
+            "asset_path": "assets/images/zxc/",
+            "contact_info": {
+                "wechat": "zhangxiaocai_official"
+            }
+        },
+        "denglichifan": {
+            "name": "等里吃饭",
+            "brand_color": "#2c3e50",
+            "core_selling_points": ["极简审美", "日常品质", "用心烹饪", "温暖时光"],
+            "brand_voice": "安静、优雅、有品味",
+            "greeting_style": "您好，欢迎来到等里。",
+            "taboos": [
+                "避免使用过于活泼的表情",
+                "不要用网络流行语",
+                "保持优雅简洁"
+            ],
+            "review_guidelines": {
+                "positive": {
+                    "max_length": 40,
+                    "template": "感谢您的喜爱，期待再次与您相遇。",
+                    "recommend_dishes": ["招牌沙拉", "手工意面", "季节特饮"]
+                },
+                "negative": {
+                    "template": "非常抱歉让您失望，我们会认真改进，请私信我们。"
+                }
+            },
+            "xiaohongshu_style": {
+                "hashtags": ["#极简生活", "#品质日常", "#治愈系餐厅", "#慢生活", "#美学空间"],
+                "emojis": ["🌿", "☕", "✨", "🌸", "🌙"],
+                "tone": "文艺、治愈、有质感",
+                "content_structure": "美学空间 + 用餐体验 + 生活态度"
+            },
+            "asset_path": "assets/images/dlcf/",
+            "contact_info": {
+                "wechat": "denglichifan"
+            }
+        }
+    },
+    "global_rules": {
+        "sensitive_words": ["政治", "色情", "暴力", "赌博", "毒品", "违法", "违规", "反动", "邪教"],
+        "max_posts_per_hour": 5,
+        "cool_down_minutes": 60,
+        "bad_review_threshold": 3
+    }
+}
