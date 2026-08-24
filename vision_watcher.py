@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-FASTAPI_URL = os.getenv("FASTAPI_URL", "http://localhost:8000")
+FASTAPI_URL = os.getenv("FASTAPI_URL", "http://localhost:8081")
 WATCH_FOLDER = os.getenv("WATCH_FOLDER", "./media/dishes/")
 
 DISH_KEYWORDS = {

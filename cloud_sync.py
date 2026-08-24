@@ -1,108 +1,135 @@
 import os
-import time
 import subprocess
-import requests
+import threading
+import time
 from datetime import datetime
 
+import requests
+
+from log_setup import setup_logging
+
+logger = setup_logging("cloud")
+
+RESTART_FLAG_DIR = "./restart_flags"
+CLOUD_SYNC_TOKEN = os.getenv("CLOUD_SYNC_TOKEN", "")  # 留空则禁用远程重启
+BASE_URL = os.getenv("BASE_URL", "http://localhost:8081")
+
+
 class CloudSync:
+    """内网穿透 + 远程运维。
+
+    重启能力通过 restart_flags/ 目录实现：写一个以服务名命名的标记文件，
+    start_marketing_engine.py 的守护循环检测到后重启对应模块。"""
+
     def __init__(self):
         self.tunnel_process = None
         self.public_url = None
-        self.allowed_tokens = {"zhangxiaocai_master_key"}
-    
+
     def start_tunnel(self, local_port=8081):
+        logger.info("🌐 正在启动内网穿透...")
         try:
-            print("🌐 正在启动内网穿透...")
-            
             self.tunnel_process = subprocess.Popen(
                 ["npx", "localtunnel", "--port", str(local_port)],
                 stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
                 text=True
             )
-            
-            time.sleep(5)
-            
-            if self.tunnel_process.poll() is None:
-                stdout, stderr = self.tunnel_process.communicate(timeout=2)
-                
-                for line in stdout.split('\n'):
-                    if "url:" in line.lower():
-                        self.public_url = line.split("url:")[1].strip()
-                        print(f"✅ 内网穿透已启动: {self.public_url}")
-                        break
-                
-                if not self.public_url:
-                    print("⚠️ 无法获取公网地址")
-            
-            return self.public_url
-        
         except Exception as e:
-            print(f"❌ 启动内网穿透失败: {e}")
+            logger.error(f"❌ 启动内网穿透失败: {e}")
             return None
-    
+
+        # localtunnel 持续运行，不能 communicate() 阻塞读；
+        # 用子线程在超时窗口内逐行读取，抓到 "your url is" 即返回
+        found = {"url": None}
+
+        def reader():
+            for line in self.tunnel_process.stdout:
+                line = line.strip()
+                if line:
+                    logger.info(f"[localtunnel] {line}")
+                if "your url is" in line.lower():
+                    found["url"] = line.split("your url is")[-1].strip()
+                    return
+
+        thread = threading.Thread(target=reader, daemon=True)
+        thread.start()
+        thread.join(timeout=15)
+
+        if found["url"]:
+            self.public_url = found["url"]
+            logger.info(f"✅ 内网穿透已启动: {self.public_url}")
+        else:
+            logger.warning("⚠️ 15秒内未获取到公网地址，localtunnel 可能仍在连接中")
+        return self.public_url
+
     def stop_tunnel(self):
         if self.tunnel_process:
             self.tunnel_process.terminate()
             self.tunnel_process = None
-            self.public_url = None
-            print("🛑 内网穿透已停止")
-    
+        self.public_url = None
+        logger.info("🛑 内网穿透已停止")
+
     def verify_token(self, token):
-        return token in self.allowed_tokens
-    
+        if not CLOUD_SYNC_TOKEN:
+            return False
+        return token == CLOUD_SYNC_TOKEN
+
     def restart_service(self, service_name, token):
         if not self.verify_token(token):
-            return {"status": "error", "message": "无效的访问令牌"}
-        
+            return {"status": "error", "message": "无效的访问令牌或未启用远程重启"}
+
         services = {
-            "scrapling": "scrapers/test_spider.py",
-            "openclaw": "execution_skill.py",
-            "vision": "vision_watcher.py"
+            "spider": "spider",
+            "mock_sender": "mock_sender",
+            "openclaw": "openclaw",
+            "vision": "vision",
+            "notification": "notification",
+            "analytics": "analytics",
+            "audit": "audit",
+            "safety": "safety",
         }
-        
         if service_name not in services:
-            return {"status": "error", "message": "未知服务"}
-        
-        print(f"🔄 正在重启服务: {service_name}")
-        
-        return {"status": "success", "message": f"{service_name} 服务已重启"}
-    
+            return {"status": "error", "message": f"未知服务，可选: {list(services)}"}
+
+        os.makedirs(RESTART_FLAG_DIR, exist_ok=True)
+        flag_path = os.path.join(RESTART_FLAG_DIR, service_name)
+        with open(flag_path, "w") as f:
+            f.write(datetime.now().isoformat())
+
+        logger.info(f"🔄 已写入重启标记: {flag_path}（由 start_marketing_engine 守护进程执行重启）")
+        return {"status": "success", "message": f"{service_name} 重启标记已写入，守护进程将执行重启"}
+
     def get_system_status(self, token):
         if not self.verify_token(token):
-            return {"status": "error", "message": "无效的访问令牌"}
-        
+            return {"status": "error", "message": "无效的访问令牌或未启用远程查询"}
+
+        api_alive = False
+        try:
+            resp = requests.get(f"{BASE_URL}/shop_status", timeout=5)
+            api_alive = resp.status_code == 200
+        except Exception:
+            pass
+
         return {
             "status": "success",
             "public_url": self.public_url,
-            "services": [
-                {"name": "FastAPI", "status": "running"},
-                {"name": "Scrapling", "status": "running"},
-                {"name": "OpenClaw", "status": "running"},
-                {"name": "VisionWatcher", "status": "running"},
-                {"name": "Notification", "status": "running"},
-                {"name": "Analytics", "status": "running"},
-                {"name": "Audit", "status": "running"}
-            ],
+            "api_alive": api_alive,
             "last_sync": datetime.now().isoformat()
         }
-    
+
     def run(self):
-        print("☁️ 云端同步服务启动")
-        
+        logger.info("☁️ 云端同步服务启动")
         self.start_tunnel()
-        
         try:
             while True:
                 time.sleep(60)
-                
                 if self.tunnel_process and self.tunnel_process.poll() is not None:
-                    print("🔄 隧道已断开，重新连接...")
+                    logger.info("🔄 隧道已断开，重新连接...")
                     self.start_tunnel()
-                
         except KeyboardInterrupt:
             self.stop_tunnel()
-            print("👋 云端同步服务已停止")
+            logger.info("👋 云端同步服务已停止")
+
 
 if __name__ == "__main__":
     sync = CloudSync()
